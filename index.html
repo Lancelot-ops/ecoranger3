@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Eco Ranger - Un jeu-quiz écologique pour sensibiliser à l'environnement. Incarnez un ranger et sauvez la planète !">
+<title>Eco Ranger — Sauvez la Planète</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="phase-0">
+
+<!-- Particles -->
+<div id="particles"></div>
+
+<!-- Top Bar (hidden until game starts) -->
+<div id="top-bar">
+  <div class="bar-section">
+    <span class="bar-label">🌿 Ranger</span>
+    <span class="bar-value" id="ranger-display">—</span>
+  </div>
+  <div class="bar-section">
+    <span class="bar-label">☁️ CO₂</span>
+    <div id="co2-bar-wrapper"><div id="co2-bar-fill"></div></div>
+  </div>
+  <div class="bar-section">
+    <span class="bar-label">⏱️</span>
+    <span class="bar-value" id="timer-display">2:00</span>
+  </div>
+  <div class="bar-section">
+    <span class="bar-label">⭐</span>
+    <span class="bar-value" id="score-display">0</span>
+  </div>
+</div>
+
+<!-- ====== START SCREEN ====== -->
+<div id="start-screen" class="screen glass active">
+  <h1>🌍 Eco Ranger</h1>
+  <p class="subtitle">Sauvez la planète, une question à la fois</p>
+  <div class="intro-text">
+    <p>Dans un monde ravagé par la pollution, vous êtes le dernier <strong>Ranger</strong> capable de renverser la situation. Répondez à un maximum de questions sur l'environnement en <strong>2 minutes</strong> pour faire chuter le taux de CO₂ et redonner vie à notre planète !</p>
+    <br>
+    <p>🎯 Chaque bonne réponse réduit la pollution et fait renaître la nature autour de vous. Plus vous répondez vite, plus vous gagnez de points !</p>
+  </div>
+  <div class="name-input-wrapper">
+    <input type="text" id="ranger-name" placeholder="Entrez votre nom de Ranger..." maxlength="20" autocomplete="off">
+    <button class="btn-primary" id="btn-start" disabled>🚀 Commencer</button>
+  </div>
+</div>
+
+<!-- ====== GAME SCREEN ====== -->
+<div id="game-screen" class="screen glass">
+  <div class="question-category" id="q-category"></div>
+  <div class="question-number" id="q-number"></div>
+  <div class="question-text" id="q-text"></div>
+  <div class="answers-grid" id="answers-grid"></div>
+  <div class="feedback-banner" id="feedback"></div>
+</div>
+
+<!-- ====== END SCREEN ====== -->
+<div id="end-screen" class="screen glass">
+  <h2 id="end-title">Mission terminée !</h2>
+  <p class="end-subtitle" id="end-subtitle"></p>
+  <div class="stats-row" id="stats-row"></div>
+  <div class="recap-section">
+    <h3>📋 Récapitulatif de vos réponses</h3>
+    <div id="recap-list"></div>
+  </div>
+  <div class="eco-links-section">
+    <h3>🌱 Agir pour la planète</h3>
+    <div class="eco-grid" id="eco-grid"></div>
+  </div>
+  <button class="btn-replay" id="btn-replay">🔄 Rejouer</button>
+</div>
+
+<script>
+/* ====================================================
+   DATA — 40 Questions
+   ==================================================== */
+const ALL_QUESTIONS = [
+  // 💧 Eau
+  {cat:"💧 Eau & Ressources",q:"Combien de litres d'eau faut-il en moyenne pour fabriquer un seul jean en coton ?",a:["50 litres","500 litres","2 000 litres","7 500 litres"],c:3,exp:"Entre la culture du coton et les teintures, l'impact est colossal."},
+  {cat:"💧 Eau & Ressources",q:"Laquelle de ces actions quotidiennes consomme le plus d'eau potable ?",a:["Tirer la chasse d'eau","Boire (2L par jour)","Faire la vaisselle à la main","Se brosser les dents"],c:0,exp:"La chasse d'eau représente environ 20 % de la consommation d'eau d'un foyer."},
+  {cat:"💧 Eau & Ressources",q:"Quelle quantité d'eau est nécessaire pour produire 1 kg de bœuf ?",a:["100 litres","1 500 litres","15 000 litres","50 000 litres"],c:2,exp:"Cela inclut l'eau bue par l'animal et celle nécessaire pour faire pousser son fourrage."},
+  {cat:"💧 Eau & Ressources",q:"Utiliser un lave-vaisselle moderne est-il plus écologique que la vaisselle à la main ?",a:["Non, jamais","Oui, il consomme jusqu'à 80 % d'eau en moins","C'est exactement la même chose","Seulement si on utilise du savon noir"],c:1,exp:"Un lave-vaisselle plein est bien plus efficace qu'un lavage à la main classique."},
+  {cat:"💧 Eau & Ressources",q:"Quel pourcentage de l'eau sur Terre est douce et directement accessible (lacs, rivières) ?",a:["30 %","10 %","3 %","Moins de 1 %"],c:3,exp:"La grande majorité est salée ou emprisonnée dans les glaces."},
+  // 🍔 Alimentation
+  {cat:"🍔 Alimentation",q:"Quel secteur est responsable de la plus grande part de la déforestation mondiale ?",a:["La production de papier","L'extension urbaine","L'agriculture (élevage et culture du soja)","Les incendies naturels"],c:2,exp:"L'espace nécessaire pour nourrir les animaux d'élevage est le premier moteur de déforestation."},
+  {cat:"🍔 Alimentation",q:"Quel est l'impact carbone d'un repas avec du bœuf comparé à un repas végétalien ?",a:["2 fois plus élevé","5 fois plus élevé","15 à 20 fois plus élevé","C'est équivalent"],c:2,exp:"L'élevage bovin émet énormément de méthane et nécessite beaucoup de ressources."},
+  {cat:"🍔 Alimentation",q:"Acheter des tomates en hiver en France peut polluer autant que parcourir 20 km en voiture. Vrai ou Faux ?",a:["Faux, c'est pire","Vrai (à cause du chauffage des serres)","Faux, c'est négligeable","Vrai, mais seulement si elles viennent d'Espagne"],c:1,exp:"Une tomate de serre chauffée consomme énormément d'énergie fossile."},
+  {cat:"🍔 Alimentation",q:"Quel pourcentage de la nourriture produite mondialement finit à la poubelle ?",a:["5 %","10 %","33 % (un tiers)","50 %"],c:2,exp:"Le gaspillage alimentaire a lieu de la production jusqu'à votre assiette."},
+  {cat:"🍔 Alimentation",q:"Quel est l'avantage principal des produits de saison ?",a:["Ils sont plus jolis","Ils ne contiennent jamais de pesticides","Ils limitent les transports et le chauffage des serres","Ils se conservent 3 fois plus longtemps"],c:2,exp:"Moins de transport et pas besoin de serres chauffées = moins de CO₂."},
+  // 🗑️ Déchets
+  {cat:"🗑️ Déchets & Recyclage",q:"Combien de temps met une bouteille en plastique pour se décomposer dans la nature ?",a:["10 ans","50 ans","100 ans","450 ans"],c:3,exp:"Et elle ne disparaît jamais vraiment, elle devient des microplastiques."},
+  {cat:"🗑️ Déchets & Recyclage",q:"Quel déchet ne doit JAMAIS être jeté dans la poubelle classique ?",a:["Le carton","Les piles et batteries","Les restes de viande","Le plastique souple"],c:1,exp:"Elles contiennent des métaux lourds hautement toxiques qui polluent les sols."},
+  {cat:"🗑️ Déchets & Recyclage",q:"Le recyclage du verre est-il infini ?",a:["Oui, à 100 % sans perte de qualité","Non, on ne peut le recycler que 3 fois","Oui, mais il perd sa transparence","Non, on doit toujours ajouter du plastique"],c:0,exp:"C'est l'un des matériaux les plus vertueux si bien trié."},
+  {cat:"🗑️ Déchets & Recyclage",q:"Que devient la majorité du plastique collecté pour le recyclage dans le monde ?",a:["Il est transformé en nouvelles bouteilles","Il finit brûlé ou enfoui car non recyclable","Il est transformé en vêtements uniquement","Il est envoyé dans l'espace"],c:1,exp:"Seule une petite fraction du plastique est réellement recyclable à l'infini."},
+  {cat:"🗑️ Déchets & Recyclage",q:"Quel est le meilleur déchet ?",a:["Le déchet recyclé","Le déchet brûlé pour faire de l'énergie","Le déchet qu'on n'a pas produit","Le déchet biodégradable"],c:2,exp:"La réduction à la source est la priorité absolue."},
+  // ⚡ Énergie
+  {cat:"⚡ Énergie & Technologie",q:"Quelle action numérique consomme le plus d'énergie ?",a:["Envoyer un mail sans pièce jointe","Regarder une vidéo en streaming (HD)","Faire une recherche Google","Envoyer un SMS"],c:1,exp:"Le flux de données via les serveurs est extrêmement gourmand en électricité."},
+  {cat:"⚡ Énergie & Technologie",q:"Laisser un chargeur de téléphone branché à vide consomme-t-il de l'électricité ?",a:["Non, pas du tout","Oui, par « consommation résiduelle »","Seulement s'il chauffe","Uniquement la nuit"],c:1,exp:"C'est minime individuellement, mais immense à l'échelle d'une ville."},
+  {cat:"⚡ Énergie & Technologie",q:"Quelle température est recommandée dans les pièces de vie pour économiser l'énergie ?",a:["17 °C","19 °C","21 °C","23 °C"],c:1,exp:"Baisser de 1 °C réduit la facture de chauffage d'environ 7 %."},
+  {cat:"⚡ Énergie & Technologie",q:"Quel métal rare, nécessaire à nos smartphones, pose de graves problèmes éthiques et écologiques ?",a:["Le fer","L'aluminium","Le cobalt","Le magnésium"],c:2,exp:"Son extraction en RD Congo dévaste l'environnement et exploite souvent des mineurs."},
+  {cat:"⚡ Énergie & Technologie",q:"Quelle est la durée de vie moyenne d'un smartphone en France avant d'être remplacé ?",a:["1 an","2 à 3 ans","5 ans","7 ans"],c:1,exp:"Souvent remplacé alors qu'il fonctionne encore, pour des raisons de mode ou de batterie."},
+  // 🚗 Transport
+  {cat:"🚗 Transports & Mobilité",q:"Sur un trajet court (< 2 km), quel est le mode de transport le plus polluant par km ?",a:["Le bus","Le vélo électrique","La voiture thermique (moteur froid)","La marche"],c:2,exp:"Un moteur froid consomme et pollue énormément sur les premiers kilomètres."},
+  {cat:"🚗 Transports & Mobilité",q:"Quel transport émet le plus de CO₂ par passager pour un trajet Paris-Marseille ?",a:["Le train (TGV)","L'avion","La voiture individuelle","Le bus"],c:1,exp:"L'avion est de loin le plus impactant par passager."},
+  {cat:"🚗 Transports & Mobilité",q:"Qu'est-ce que le covoiturage permet de réduire principalement ?",a:["Le prix de l'essence seulement","Le nombre de voitures sur la route et les émissions globales","La vitesse de conduite","L'usure des pneus uniquement"],c:1,exp:"Moins de voitures = moins de CO₂ et moins d'embouteillages."},
+  {cat:"🚗 Transports & Mobilité",q:"Voyager en avion représente quelle part de l'empreinte carbone annuelle d'un gros voyageur ?",a:["5 %","10 %","Jusqu'à 50 % ou plus","C'est négligeable par rapport au chauffage"],c:2,exp:"Un seul aller-retour transatlantique peut doubler votre empreinte annuelle."},
+  {cat:"🚗 Transports & Mobilité",q:"Quel est l'impact des e-mails stockés dans votre boîte mail ?",a:["Aucun, c'est immatériel","Ils occupent de la place sur des serveurs qui consomment de l'électricité H24","Ils purifient le web","Ils ralentissent votre connexion internet uniquement"],c:1,exp:"Les data centers consomment énormément d'énergie pour stocker nos données."},
+  // 🏭 Industrie & Mode
+  {cat:"🏭 Industrie & Mode",q:"Quelle est la deuxième industrie la plus polluante au monde après le pétrole ?",a:["L'automobile","Le textile (la mode)","L'informatique","Le jouet"],c:1,exp:"À cause de la consommation d'eau et des produits chimiques de teinture."},
+  {cat:"🏭 Industrie & Mode",q:"Qu'est-ce que la « Fast Fashion » ?",a:["Une mode pour les sportifs","Le renouvellement ultra-rapide des collections à bas prix","Des vêtements livrés en moins de 24 h","Des vêtements fabriqués en France"],c:1,exp:"Elle pousse à la surconsommation et au gaspillage."},
+  {cat:"🏭 Industrie & Mode",q:"Pourquoi laver ses vêtements synthétiques pollue-t-il les océans ?",a:["À cause de la couleur qui part","À cause du bruit de la machine","Le rejet de microfibres plastiques invisibles","À cause de l'adoucissant uniquement"],c:2,exp:"Ces microplastiques finissent dans la chaîne alimentaire marine."},
+  {cat:"🏭 Industrie & Mode",q:"Combien de vêtements un Européen moyen achète-t-il par an ?",a:["5","12","28","Plus de 40"],c:3,exp:"Un chiffre qui a doublé en 20 ans à cause de la fast fashion."},
+  {cat:"🏭 Industrie & Mode",q:"Préférer la seconde main permet de :",a:["Économiser de l'argent uniquement","Éviter la production d'un nouvel objet et ses pollutions associées","Ne pas payer de TVA","Faire plaisir aux associations seulement"],c:1,exp:"Chaque objet réutilisé, c'est un objet neuf en moins à fabriquer."},
+  // 🌍 Biodiversité
+  {cat:"🌍 Biodiversité & Pollution",q:"Quel rôle jouent les abeilles dans notre alimentation ?",a:["Elles font juste du miel","Elles pollinisent 80 % des espèces de plantes cultivées","Elles mangent les moustiques","Elles n'ont aucun rôle alimentaire"],c:1,exp:"Sans elles, nos assiettes seraient presque vides."},
+  {cat:"🌍 Biodiversité & Pollution",q:"Où finit la majorité des mégots jetés par terre en ville ?",a:["Dans les poubelles de la ville","Ils sont ramassés par les oiseaux","Dans les égouts, puis les rivières et l'Océan","Ils se volatilisent avec le soleil"],c:2,exp:"Un seul mégot peut polluer jusqu'à 500 ou 1 000 litres d'eau."},
+  {cat:"🌍 Biodiversité & Pollution",q:"Qu'est-ce qu'un « continent de plastique » ?",a:["Une nouvelle île pour habiter","Une zone de l'océan où les courants accumulent des micro-déchets plastiques","Une usine géante de recyclage","Une légende urbaine"],c:1,exp:"On en compte 5 dans le monde, formés par les courants marins."},
+  {cat:"🌍 Biodiversité & Pollution",q:"L'extinction actuelle des espèces est-elle naturelle ?",a:["Oui, comme pour les dinosaures","Non, elle est 100 à 1 000 fois plus rapide à cause des activités humaines","C'est un cycle de la Terre tous les 100 ans","Il n'y a pas d'extinction en cours"],c:1,exp:"On parle de la 6ᵉ extinction de masse, causée par l'Homme."},
+  {cat:"🌍 Biodiversité & Pollution",q:"Quel est l'impact des pesticides de synthèse sur les sols ?",a:["Ils les rendent plus riches éternellement","Ils tuent les micro-organismes qui rendent la terre vivante et fertile","Ils n'ont aucun impact sur le sol","Ils purifient l'eau de pluie"],c:1,exp:"Les pesticides détruisent la vie du sol, essentielle à la fertilité."},
+  // 💡 Prise de conscience
+  {cat:"💡 Prise de conscience",q:"Lequel de ces termes désigne le fait de se donner une image écologique sans agir réellement ?",a:["Greenwashing (éco-blanchiment)","Blue-sky thinking","Éco-conception","Bio-mimétisme"],c:0,exp:"De nombreuses marques utilisent cette stratégie pour tromper le consommateur."},
+  {cat:"💡 Prise de conscience",q:"Qu'est-ce que l'Empreinte Carbone ?",a:["La trace de nos chaussures sur le sol","La quantité de gaz à effet de serre émise par nos activités","Le poids de nos poubelles","La surface de forêt que nous possédons"],c:1,exp:"Elle mesure l'impact climatique de nos choix quotidiens."},
+  {cat:"💡 Prise de conscience",q:"Si tout le monde vivait comme un Français moyen, de combien de planètes Terre aurions-nous besoin ?",a:["1 Terre","Environ 1,5 Terre","Environ 3 Terres","10 Terres"],c:2,exp:"Nous consommons bien plus que ce que la Terre peut régénérer en un an."},
+  {cat:"💡 Prise de conscience",q:"Quelle est la première source d'énergie utilisée dans le monde aujourd'hui ?",a:["Le solaire","Le nucléaire","Les énergies fossiles (pétrole, gaz, charbon)","L'éolien"],c:2,exp:"Plus de 80 % de l'énergie mondiale est encore fossile."},
+  {cat:"💡 Prise de conscience",q:"Quel est le levier individuel le plus puissant pour réduire son empreinte carbone ?",a:["Éteindre la lumière en sortant d'une pièce","Réduire sa consommation de viande et les voyages en avion","Utiliser des pailles en carton","Trier ses bouchons en plastique"],c:1,exp:"Les changements de structure de consommation (alimentation, transport) ont un impact bien plus massif que les petits gestes."}
+];
+
+const ECO_LINKS = [
+  {icon:"🌿",name:"WWF France",desc:"Protège la faune, la flore et les espaces naturels",url:"https://www.wwf.fr"},
+  {icon:"☮️",name:"Greenpeace",desc:"Actions directes pour la protection de l'environnement",url:"https://www.greenpeace.fr"},
+  {icon:"🌳",name:"Fondation Nicolas Hulot",desc:"Transformation écologique de nos sociétés",url:"https://www.fnh.org"},
+  {icon:"🐝",name:"France Nature Environnement",desc:"Fédération des associations de protection de la nature",url:"https://fne.asso.fr"},
+  {icon:"♻️",name:"Zero Waste France",desc:"Réduction des déchets et économie circulaire",url:"https://www.zerowastefrance.org"},
+  {icon:"🌊",name:"Surfrider Foundation",desc:"Protection des océans, du littoral et de ses usagers",url:"https://surfrider.eu"},
+  {icon:"🌍",name:"ADEME",desc:"L'agence de la transition écologique en France",url:"https://www.ademe.fr"},
+  {icon:"🦋",name:"LPO",desc:"Ligue pour la Protection des Oiseaux et de la biodiversité",url:"https://www.lpo.fr"}
+];
+
+/* ====================================================
+   GAME STATE
+   ==================================================== */
+let rangerName = "";
+let questions = [];
+let currentQ = 0;
+let score = 0;
+let correctCount = 0;
+let co2 = 100;
+let timerInterval = null;
+let timeLeft = 120;
+let questionStartTime = 0;
+let history = [];
+let gameRunning = false;
+
+/* ====================================================
+   DOM REFS
+   ==================================================== */
+const $ = id => document.getElementById(id);
+const startScreen = $("start-screen");
+const gameScreen  = $("game-screen");
+const endScreen   = $("end-screen");
+const topBar      = $("top-bar");
+const nameInput   = $("ranger-name");
+const btnStart    = $("btn-start");
+
+/* ====================================================
+   PARTICLES
+   ==================================================== */
+function spawnParticles() {
+  const container = $("particles");
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement("div");
+    p.classList.add("particle");
+    const size = Math.random() * 8 + 3;
+    p.style.width = size + "px";
+    p.style.height = size + "px";
+    p.style.left = Math.random() * 100 + "%";
+    p.style.animationDuration = (Math.random() * 12 + 8) + "s";
+    p.style.animationDelay = (Math.random() * 10) + "s";
+    container.appendChild(p);
+  }
+}
+spawnParticles();
+
+/* ====================================================
+   UTILS
+   ==================================================== */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(screen) {
+  [startScreen, gameScreen, endScreen].forEach(s => s.classList.remove("active"));
+  screen.classList.add("active");
+}
+
+function updatePhase() {
+  const phase = Math.min(5, Math.floor((100 - co2) / 17));
+  document.body.className = "phase-" + phase;
+}
+
+function updateCO2Bar() {
+  $("co2-bar-fill").style.width = co2 + "%";
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m + ":" + (sec < 10 ? "0" : "") + sec;
+}
+
+/* ====================================================
+   NAME INPUT
+   ==================================================== */
+nameInput.addEventListener("input", () => {
+  btnStart.disabled = nameInput.value.trim().length === 0;
+});
+nameInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && nameInput.value.trim().length > 0) startGame();
+});
+btnStart.addEventListener("click", startGame);
+
+/* ====================================================
+   START GAME
+   ==================================================== */
+function startGame() {
+  rangerName = nameInput.value.trim();
+  if (!rangerName) return;
+
+  questions = shuffle(ALL_QUESTIONS);
+  currentQ = 0;
+  score = 0;
+  correctCount = 0;
+  co2 = 100;
+  timeLeft = 120;
+  history = [];
+  gameRunning = true;
+
+  $("ranger-display").textContent = rangerName;
+  $("score-display").textContent = "0";
+  $("timer-display").textContent = "2:00";
+  updateCO2Bar();
+  updatePhase();
+
+  topBar.classList.add("visible");
+  showScreen(gameScreen);
+  loadQuestion();
+  startTimer();
+}
+
+/* ====================================================
+   TIMER
+   ==================================================== */
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    $("timer-display").textContent = formatTime(timeLeft);
+    if (timeLeft <= 30) $("timer-display").style.color = "#ff4444";
+    if (timeLeft <= 10) $("timer-display").style.animation = "shake 0.3s ease infinite";
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      endGame();
+    }
+  }, 1000);
+}
+
+/* ====================================================
+   LOAD QUESTION
+   ==================================================== */
+function loadQuestion() {
+  if (!gameRunning) return;
+  if (currentQ >= questions.length) { endGame(); return; }
+
+  const q = questions[currentQ];
+  const letters = ["A","B","C","D"];
+  $("q-category").textContent = q.cat;
+  $("q-number").textContent = "Question " + (currentQ + 1) + " / " + questions.length;
+  $("q-text").textContent = q.q;
+
+  const grid = $("answers-grid");
+  grid.innerHTML = "";
+  q.a.forEach((ans, i) => {
+    const btn = document.createElement("button");
+    btn.className = "answer-btn";
+    btn.innerHTML = `<span class="letter">${letters[i]}</span><span>${ans}</span>`;
+    btn.addEventListener("click", () => handleAnswer(i));
+    grid.appendChild(btn);
+  });
+
+  const fb = $("feedback");
+  fb.className = "feedback-banner";
+  fb.textContent = "";
+
+  questionStartTime = Date.now();
+}
+
+/* ====================================================
+   HANDLE ANSWER
+   ==================================================== */
+function handleAnswer(idx) {
+  if (!gameRunning) return;
+  const q = questions[currentQ];
+  const elapsed = Date.now() - questionStartTime;
+  const btns = $("answers-grid").querySelectorAll(".answer-btn");
+  const isCorrect = idx === q.c;
+
+  btns.forEach(b => b.classList.add("locked"));
+  btns[q.c].classList.add("correct");
+  if (!isCorrect) btns[idx].classList.add("wrong");
+
+  let points = 0;
+  if (isCorrect) {
+    points = Math.max(100, Math.round(500 - elapsed / 20));
+    score += points;
+    correctCount++;
+    co2 = Math.max(0, co2 - (100 / ALL_QUESTIONS.length));
+    $("score-display").textContent = score;
+    updateCO2Bar();
+    updatePhase();
+  }
+
+  const fb = $("feedback");
+  fb.textContent = isCorrect ? `✅ Bravo ! +${points} points` : "❌ Mauvaise réponse…";
+  fb.className = "feedback-banner show " + (isCorrect ? "good" : "bad");
+
+  history.push({
+    question: q.q, category: q.cat,
+    playerAnswer: q.a[idx], correctAnswer: q.a[q.c],
+    explanation: q.exp, wasCorrect: isCorrect, points
+  });
+
+  currentQ++;
+  setTimeout(() => { if (gameRunning) loadQuestion(); }, 1200);
+}
+
+/* ====================================================
+   END GAME
+   ==================================================== */
+function endGame() {
+  gameRunning = false;
+  clearInterval(timerInterval);
+  topBar.classList.remove("visible");
+  showScreen(endScreen);
+
+  const finalPhase = Math.min(5, Math.floor((100 - co2) / 17));
+  document.body.className = "phase-" + finalPhase;
+
+  const ratio = history.length > 0 ? correctCount / history.length : 0;
+  let title, subtitle;
+  if (ratio >= 0.8) { title = "🏆 Héros de la Planète !"; subtitle = `Incroyable, ${rangerName} ! Vous êtes un véritable Eco Ranger.`; }
+  else if (ratio >= 0.5) { title = "🌱 Bon travail, Ranger !"; subtitle = `Bravo ${rangerName}, la planète se porte mieux grâce à vous.`; }
+  else { title = "💪 Ne lâchez rien !"; subtitle = `Continuez à apprendre, ${rangerName}. Chaque geste compte !`; }
+  $("end-title").textContent = title;
+  $("end-subtitle").textContent = subtitle;
+
+  const elapsed = 120 - timeLeft;
+  $("stats-row").innerHTML = `
+    <div class="stat-card"><div class="stat-value" style="color:#ffd93d">${score}</div><div class="stat-label">Points</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#6bcb77">${correctCount}/${history.length}</div><div class="stat-label">Bonnes réponses</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#74c0fc">${Math.round(co2)}%</div><div class="stat-label">CO₂ restant</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#ff6b6b">${formatTime(elapsed)}</div><div class="stat-label">Temps écoulé</div></div>
+  `;
+
+  const recapList = $("recap-list");
+  recapList.innerHTML = "";
+  history.forEach((h, i) => {
+    const div = document.createElement("div");
+    div.className = "recap-item" + (h.wasCorrect ? "" : " was-wrong");
+    div.innerHTML = `
+      <div class="recap-q">${i+1}. ${h.question}</div>
+      <div class="recap-your">${h.wasCorrect ? "✅" : "❌"} Votre réponse : ${h.playerAnswer} ${h.wasCorrect ? "(+" + h.points + " pts)" : ""}</div>
+      ${!h.wasCorrect ? `<div class="recap-correct">✅ Bonne réponse : ${h.correctAnswer}</div>` : ""}
+      <div class="recap-explain">💡 ${h.explanation}</div>
+    `;
+    recapList.appendChild(div);
+  });
+
+  const ecoGrid = $("eco-grid");
+  ecoGrid.innerHTML = "";
+  ECO_LINKS.forEach(l => {
+    const a = document.createElement("a");
+    a.className = "eco-card";
+    a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.innerHTML = `
+      <span class="eco-icon">${l.icon}</span>
+      <span class="eco-name">${l.name}</span>
+      <span class="eco-desc">${l.desc}</span>
+    `;
+    ecoGrid.appendChild(a);
+  });
+}
+
+/* ====================================================
+   REPLAY
+   ==================================================== */
+$("btn-replay").addEventListener("click", () => {
+  document.body.className = "phase-0";
+  $("timer-display").style.color = "#ff6b6b";
+  $("timer-display").style.animation = "none";
+  nameInput.value = rangerName;
+  btnStart.disabled = false;
+  showScreen(startScreen);
+});
+</script>
+</body>
+</html>
